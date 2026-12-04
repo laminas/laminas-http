@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace LaminasTest\Http\Client;
 
 use ArrayObject;
-use Exception;
 use Laminas\Http\Client;
 use Laminas\Http\Client\Adapter;
 use Laminas\Http\Client\Adapter\Curl;
@@ -525,23 +524,18 @@ class CurlTest extends CommonHttpTests
 
     public function testTimeoutWithStream(): void
     {
+        // Use the local delayed response; an external download may return immediately.
         $this->client
             ->setOptions([
                 'timeout' => 1,
             ])
             ->setStream(true)
             ->setMethod('GET')
-            ->setUri(
-                getenv('TESTS_LAMINAS_HTTP_CLIENT_BIGRESOURCE_URI') ?:
-                'http://de.releases.ubuntu.com/16.04.1/ubuntu-16.04.1-server-i386.iso'
-            );
-        $error = null;
-        try {
-            $this->client->send();
-        } catch (Exception $x) {
-            $error = $x;
-        }
-        $this->assertNotNull($error, 'Failed to detect timeout in cURL adapter');
+            ->setUri($this->baseuri . 'testTimeout.php');
+
+        $this->expectException(TimeoutException::class);
+        $this->expectExceptionCode(TimeoutException::READ_TIMEOUT);
+        $this->client->send();
     }
 
     /**
