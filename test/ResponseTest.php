@@ -324,7 +324,8 @@ REQ;
      */
     private function makeChunk(int $chunksize): string
     {
-        return sprintf("%d\r\n%s\r\n", $chunksize, str_repeat('W', $chunksize));
+        // HTTP chunk sizes are hexadecimal, including the large performance-test chunk.
+        return sprintf("%x\r\n%s\r\n", $chunksize, str_repeat('W', $chunksize));
     }
 
     /**
@@ -352,16 +353,23 @@ REQ;
         $response = new Response();
         $response->setHeaders($headers);
 
+        // Compare equal decoded payload sizes so memory-copy costs do not dominate the ratio.
+        $responseData  = $this->makeChunk(10002000) . "0\r\n\r\n";
+        $responseData2 = str_repeat($this->makeChunk(1), 2000) . $this->makeChunk(10000000) . "0\r\n\r\n";
+        $expectedBody  = str_repeat('W', 10002000);
+        foreach ([$responseData, $responseData2] as $content) {
+            $response->setContent($content);
+            $this->assertSame($expectedBody, $response->getBody());
+        }
+
         // avoid flakiness, repeat test
         $timings = [];
         for ($i = 0; $i < 4; $i++) {
-            // get baseline for timing: 2000 x 1 Byte chunks
-            $responseData = str_repeat($this->makeChunk(1), 2000);
+            // Baseline: the same payload in one chunk.
             $response->setContent($responseData);
             $time1 = $this->getTimeForGetBody($response);
 
             // 'worst case' response, where 2000 1 Byte chunks are followed by a 10 MB Chunk
-            $responseData2 = $responseData . $this->makeChunk(10000000);
             $response->setContent($responseData2);
             $time2 = $this->getTimeForGetBody($response);
 
