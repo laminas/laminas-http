@@ -317,6 +317,27 @@ class RequestTest extends TestCase
         $this->assertFalse($request->getAllowCustomMethods());
     }
 
+    public function testRequestCanSetAndRetrieveQueryMethod(): void
+    {
+        $request = new Request();
+        $request->setAllowCustomMethods(false);
+        $request->setMethod('query');
+
+        $this->assertSame(Request::METHOD_QUERY, $request->getMethod());
+        $this->assertTrue($request->isQuery());
+        $this->assertFalse($request->isPost());
+    }
+
+    public function testQueryMethodFromStringWithCustomMethodsDisallowed(): void
+    {
+        $request = Request::fromString("QUERY /contacts HTTP/1.1\r\nContent-Type: text/plain\r\n\r\nname=foo", false);
+
+        $this->assertSame(Request::METHOD_QUERY, $request->getMethod());
+        $this->assertTrue($request->isQuery());
+        $this->assertSame('/contacts', $request->getUriString());
+        $this->assertSame('name=foo', $request->getContent());
+    }
+
     public function testFromStringFactoryCreatesSingleObjectWithHeaderFolding(): void
     {
         $request = Request::fromString("GET /foo HTTP/1.1\r\nFake: foo\r\n -bar");
