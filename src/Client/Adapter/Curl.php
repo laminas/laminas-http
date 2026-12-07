@@ -435,6 +435,11 @@ class Curl implements HttpAdapter, StreamInterface
                 $curlValue  = 'HEAD';
                 break;
 
+            case 'QUERY':
+                $curlMethod = CURLOPT_CUSTOMREQUEST;
+                $curlValue  = 'QUERY';
+                break;
+
             default:
                 // For now, through an exception for unsupported request methods
                 throw new AdapterException\InvalidArgumentException(sprintf(
@@ -505,7 +510,7 @@ class Curl implements HttpAdapter, StreamInterface
             curl_setopt($this->curl, CURLOPT_INFILESIZE, $this->config['curloptions'][CURLOPT_INFILESIZE]);
             unset($this->config['curloptions'][CURLOPT_INFILE]);
             unset($this->config['curloptions'][CURLOPT_INFILESIZE]);
-        } elseif (in_array($method, ['POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'], true)) {
+        } elseif (in_array($method, ['POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'QUERY'], true)) {
             curl_setopt($this->curl, CURLOPT_POSTFIELDS, $body);
         }
 

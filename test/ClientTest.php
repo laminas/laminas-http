@@ -493,6 +493,40 @@ class ClientTest extends TestCase
         $this->assertSame(Client::ENC_URLENCODED, $client->getEncType());
     }
 
+    public function testQueryMethodSendsRawBody(): void
+    {
+        $client = new Client('http://localhost/contacts');
+        $client->setAdapter(Test::class);
+        $client->setMethod(Request::METHOD_QUERY);
+        $client->setEncType('application/json');
+        $client->setRawBody('{"name":"foo"}');
+        $client->send();
+
+        $rawRequest = $client->getLastRawRequest();
+        $this->assertStringStartsWith('QUERY /contacts HTTP/1.1', $rawRequest);
+        $this->assertStringContainsString("Content-Type: application/json\r\n", $rawRequest);
+        $this->assertStringContainsString("Content-Length: 14\r\n", $rawRequest);
+        $this->assertStringEndsWith("\r\n\r\n{\"name\":\"foo\"}", $rawRequest);
+    }
+
+    public function testQueryMethodSendsUrlEncodedParametersByDefault(): void
+    {
+        $request = new Request();
+        $request->setMethod(Request::METHOD_QUERY);
+        $request->setUri('http://localhost/contacts');
+        $request->getPost()->set('name', 'foo');
+
+        $client = new Client();
+        $client->setAdapter(Test::class);
+        $client->send($request);
+
+        $rawRequest = $client->getLastRawRequest();
+        $this->assertSame(Client::ENC_URLENCODED, $client->getEncType());
+        $this->assertStringStartsWith('QUERY /contacts HTTP/1.1', $rawRequest);
+        $this->assertStringContainsString('Content-Type: ' . Client::ENC_URLENCODED . "\r\n", $rawRequest);
+        $this->assertStringEndsWith("\r\n\r\nname=foo", $rawRequest);
+    }
+
     #[Group('7332')]
     public function testAllowsClearingEncType(): void
     {

@@ -394,6 +394,7 @@ class Client implements DispatchableInterface
                     Request::METHOD_DELETE,
                     Request::METHOD_PATCH,
                     Request::METHOD_OPTIONS,
+                    Request::METHOD_QUERY,
                 ],
                 true
             )
