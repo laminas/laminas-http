@@ -555,7 +555,7 @@ class Client implements DispatchableInterface
     }
 
     /**
-     * Get the cookie Id (name+domain+path)
+     * Get the cookie Id (name+domain+path, plus the issuing host when bound)
      *
      * @param  SetCookie|Header\Cookie $cookie
      * @return string|bool
@@ -563,9 +563,30 @@ class Client implements DispatchableInterface
     protected function getCookieId($cookie)
     {
         if ($cookie instanceof Header\SetCookie || $cookie instanceof Header\Cookie) {
-            return $cookie->getName() . $cookie->getDomain() . $cookie->getPath();
+            $id = $cookie->getName() . $cookie->getDomain() . $cookie->getPath();
+            if ($cookie instanceof Header\SetCookie && $cookie->getIssuingHost() !== null) {
+                $id .= '@' . $cookie->getIssuingHost();
+            }
+            return $id;
         }
         return false;
+    }
+
+    /**
+     * Store a cookie, binding it to the host that issued it when supplied.
+     *
+     * A cookie whose explicit Domain does not domain-match the issuing host is
+     * silently discarded.
+     */
+    private function storeCookie(SetCookie $cookie, ?string $issuingHost): void
+    {
+        if ($issuingHost !== null && $cookie->getIssuingHost() === null) {
+            if (! $cookie->bindToHost($issuingHost)) {
+                return;
+            }
+        }
+
+        $this->cookies[$this->getCookieId($cookie)] = $cookie;
     }
 
     /**
@@ -580,6 +601,7 @@ class Client implements DispatchableInterface
      * @param  bool $httponly
      * @param string  $maxAge
      * @param string  $version
+     * @param string|null $issuingHost Host that issued the cookie, if known
      * @throws Exception\InvalidArgumentException
      * @return $this
      */
@@ -592,18 +614,19 @@ class Client implements DispatchableInterface
         $secure = false,
         $httponly = true,
         $maxAge = null,
-        $version = null
+        $version = null,
+        $issuingHost = null
     ) {
         if (is_array($cookie) || $cookie instanceof ArrayIterator) {
             foreach ($cookie as $setCookie) {
                 if ($setCookie instanceof Header\SetCookie) {
-                    $this->cookies[$this->getCookieId($setCookie)] = $setCookie;
+                    $this->storeCookie($setCookie, $issuingHost);
                 } else {
                     throw new Exception\InvalidArgumentException('The cookie parameter is not a valid Set-Cookie type');
                 }
             }
         } elseif (is_string($cookie) && $value !== null) {
-            $setCookie                                     = new SetCookie(
+            $setCookie = new SetCookie(
                 $cookie,
                 $value,
                 $expire,
@@ -614,13 +637,27 @@ class Client implements DispatchableInterface
                 $maxAge,
                 $version
             );
-            $this->cookies[$this->getCookieId($setCookie)] = $setCookie;
+            $this->storeCookie($setCookie, $issuingHost);
         } elseif ($cookie instanceof Header\SetCookie) {
-            $this->cookies[$this->getCookieId($cookie)] = $cookie;
+            $this->storeCookie($cookie, $issuingHost);
         } else {
             throw new Exception\InvalidArgumentException('Invalid parameter type passed as Cookie');
         }
         return $this;
+    }
+
+    /**
+     * Add cookies received in a response, bound to the host that issued them.
+     *
+     * @param array|ArrayIterator|SetCookie|string $cookies
+     * @param string|null $issuingHost Host that issued the response, when known
+     */
+    protected function addCookiesFromResponse($cookies, ?string $issuingHost): void
+    {
+        $this->addCookie(
+            cookie: $cookies,
+            issuingHost: $issuingHost,
+        );
     }
 
     /**
@@ -1005,7 +1042,7 @@ class Client implements DispatchableInterface
             // Get the cookies from response (if any)
             $setCookies = $response->getCookie();
             if (! empty($setCookies)) {
-                $this->addCookie($setCookies);
+                $this->addCookiesFromResponse($setCookies, $uri->getHost());
             }
 
             // If we got redirected, look for the Location header
