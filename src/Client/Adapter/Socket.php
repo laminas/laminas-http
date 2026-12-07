@@ -50,7 +50,7 @@ use function version_compare;
 use const PHP_VERSION;
 use const STREAM_CLIENT_CONNECT;
 use const STREAM_CLIENT_PERSISTENT;
-use const STREAM_CRYPTO_METHOD_SSLv23_CLIENT;
+use const STREAM_CRYPTO_METHOD_ANY_CLIENT;
 use const STREAM_CRYPTO_METHOD_SSLv2_CLIENT;
 use const STREAM_CRYPTO_METHOD_SSLv3_CLIENT;
 use const STREAM_CRYPTO_METHOD_TLS_CLIENT;
@@ -70,7 +70,7 @@ class Socket implements HttpAdapter, StreamInterface
      * @var array
      */
     protected static $sslCryptoTypes = [
-        'ssl'   => STREAM_CRYPTO_METHOD_SSLv23_CLIENT,
+        'ssl'   => STREAM_CRYPTO_METHOD_ANY_CLIENT,
         'sslv2' => STREAM_CRYPTO_METHOD_SSLv2_CLIENT,
         'sslv3' => STREAM_CRYPTO_METHOD_SSLv3_CLIENT,
         'tls'   => STREAM_CRYPTO_METHOD_TLS_CLIENT,
