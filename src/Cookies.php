@@ -6,6 +6,7 @@ use ArrayIterator;
 use Laminas\Http\Header\SetCookie;
 use Laminas\Http\Headers;
 use Laminas\Uri;
+use Throwable;
 
 use function array_keys;
 use function array_merge;
@@ -92,23 +93,52 @@ class Cookies extends Headers
     public function addCookie($cookie, $refUri = null)
     {
         if (is_string($cookie)) {
-            $cookie = SetCookie::fromString($cookie, $refUri);
+            $cookie = SetCookie::fromString($cookie);
         }
 
-        if ($cookie instanceof SetCookie) {
-            $domain = $cookie->getDomain();
-            $path   = $cookie->getPath();
-            if (! isset($this->cookies[$domain])) {
-                $this->cookies[$domain] = [];
-            }
-            if (! isset($this->cookies[$domain][$path])) {
-                $this->cookies[$domain][$path] = [];
-            }
-            $this->cookies[$domain][$path][$cookie->getName()] = $cookie;
-            $this->rawCookies[]                                = $cookie;
-        } else {
-            throw new Exception\InvalidArgumentException('Supplient argument is not a valid cookie string or object');
+        if (! $cookie instanceof SetCookie) {
+            throw new Exception\InvalidArgumentException('Supplied argument is not a valid cookie string or object');
         }
+
+        $host = $this->referenceHost($refUri);
+        if ($host !== null && $cookie->getIssuingHost() === null) {
+            if (! $cookie->bindToHost($host)) {
+                return;
+            }
+        }
+
+        $domain = $cookie->getDomain();
+        $path   = $cookie->getPath();
+        if (! isset($this->cookies[$domain])) {
+            $this->cookies[$domain] = [];
+        }
+        if (! isset($this->cookies[$domain][$path])) {
+            $this->cookies[$domain][$path] = [];
+        }
+        $this->cookies[$domain][$path][$cookie->getName()] = $cookie;
+        $this->rawCookies[]                                = $cookie;
+    }
+
+    /**
+     * Resolve the host that issued a cookie from an optional reference URI.
+     *
+     * @param Uri\Uri|string|null $refUri
+     */
+    private function referenceHost($refUri): ?string
+    {
+        if ($refUri instanceof Uri\Uri) {
+            return $refUri->getHost() ?: null;
+        }
+
+        if (is_string($refUri)) {
+            try {
+                return Uri\UriFactory::factory($refUri, 'http')->getHost() ?: null;
+            } catch (Throwable) {
+                return null;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -288,9 +318,15 @@ class Cookies extends Headers
         // @codingStandardsIgnoreEnd
         $ret = [];
 
-        foreach (array_keys($this->cookies) as $cdom) {
-            if (SetCookie::matchCookieDomain($cdom, $domain)) {
-                $ret[$cdom] = $this->cookies[$cdom];
+        // Filter per cookie rather than per domain bucket: host-only cookies
+        // share the null-domain bucket but may be bound to different hosts.
+        foreach ($this->cookies as $cookieDomain => $paths) {
+            foreach ($paths as $cookiePath => $cookies) {
+                foreach ($cookies as $name => $cookie) {
+                    if ($cookie instanceof SetCookie && $cookie->isValidForHost($domain)) {
+                        $ret[$cookieDomain][$cookiePath][$name] = $cookie;
+                    }
+                }
             }
         }
 
