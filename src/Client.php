@@ -591,15 +591,15 @@ class Client implements DispatchableInterface
      * Add a cookie
      *
      * @param array|ArrayIterator|SetCookie|string $cookie
-     * @param string  $value
-     * @param string  $expire
-     * @param string  $path
-     * @param string  $domain
-     * @param  bool $secure
-     * @param  bool $httponly
-     * @param string  $maxAge
-     * @param string  $version
-     * @param string|null $issuingHost Host that issued the cookie, if known
+     * @param null|string  $value
+     * @param null|string  $expire
+     * @param null|string  $path
+     * @param null|string  $domain
+     * @param bool $secure
+     * @param bool $httponly
+     * @param null|string  $maxAge
+     * @param null|string  $version
+     * @param null|string $issuingHost Host that issued the cookie, if known
      * @throws Exception\InvalidArgumentException
      * @return $this
      */
@@ -613,7 +613,7 @@ class Client implements DispatchableInterface
         $httponly = true,
         $maxAge = null,
         $version = null,
-        $issuingHost = null
+        $issuingHost = null,
     ) {
         if (is_array($cookie) || $cookie instanceof ArrayIterator) {
             foreach ($cookie as $setCookie) {
