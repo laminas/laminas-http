@@ -120,28 +120,6 @@ class Cookies extends Headers
     }
 
     /**
-     * Resolve the host that issued a cookie from an optional reference URI.
-     *
-     * @param Uri\Uri|string|null $refUri
-     */
-    private function referenceHost($refUri): ?string
-    {
-        if ($refUri instanceof Uri\Uri) {
-            return $refUri->getHost() ?: null;
-        }
-
-        if (is_string($refUri)) {
-            try {
-                return Uri\UriFactory::factory($refUri, 'http')->getHost() ?: null;
-            } catch (Throwable) {
-                return null;
-            }
-        }
-
-        return null;
-    }
-
-    /**
      * Parse an HTTP response, adding all the cookies set in that response
      *
      * @param Uri\Uri|string $refUri Requested URI
@@ -398,5 +376,25 @@ class Cookies extends Headers
     {
         $this->cookies = $this->rawCookies = [];
         return $this;
+    }
+
+    /**
+     * Resolve the host that issued a cookie from an optional reference URI.
+     */
+    private function referenceHost(Uri\Uri|string|null $refUri): ?string
+    {
+        if ($refUri instanceof Uri\Uri) {
+            return $refUri->getHost() ?: null;
+        }
+
+        if (is_string($refUri)) {
+            try {
+                return Uri\UriFactory::factory($refUri, 'http')->getHost() ?: null;
+            } catch (Throwable) {
+                return null;
+            }
+        }
+
+        return null;
     }
 }
