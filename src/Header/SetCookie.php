@@ -126,10 +126,8 @@ class SetCookie implements MultipleHeaderInterface
      *
      * Kept separate from the Domain attribute: a host-only cookie has no
      * Domain but still needs to remember which host set it.
-     *
-     * @var string|null
      */
-    protected $issuingHost;
+    protected ?string $issuingHost = null;
 
     /**
      * Cookie path
@@ -560,10 +558,8 @@ class SetCookie implements MultipleHeaderInterface
      * When the cookie carries an explicit Domain it must domain-match the
      * issuing host; a mismatch (or an attempt to scope a cookie from an IP
      * literal to a Domain) causes the cookie to be rejected.
-     *
-     * @param string|null $host
      */
-    public function bindToHost($host): bool
+    public function bindToHost(?string $host): bool
     {
         $canonicalHost = self::normalizeHost($host);
         if ($canonicalHost === null) {
@@ -572,7 +568,8 @@ class SetCookie implements MultipleHeaderInterface
 
         if (! $this->isHostOnly()) {
             $cookieDomain = self::normalizeCookieDomain($this->getDomain());
-            if (self::isIpAddress($canonicalHost)
+            if (
+                self::isIpAddress($canonicalHost)
                 || ! self::matchCookieDomain($cookieDomain, $canonicalHost)
             ) {
                 return false;
@@ -586,10 +583,8 @@ class SetCookie implements MultipleHeaderInterface
 
     /**
      * Whether the cookie may be sent to the supplied host.
-     *
-     * @param string|null $host
      */
-    public function isValidForHost($host): bool
+    public function isValidForHost(?string $host): bool
     {
         $canonicalHost = self::normalizeHost($host);
         if ($canonicalHost === null) {
@@ -896,10 +891,8 @@ class SetCookie implements MultipleHeaderInterface
      *
      * The raw Domain value is never modified; this only produces a canonical
      * form for matching.
-     *
-     * @param string|null $domain
      */
-    private static function normalizeCookieDomain($domain): ?string
+    private static function normalizeCookieDomain(?string $domain): ?string
     {
         if (! is_string($domain)) {
             return null;
@@ -915,10 +908,8 @@ class SetCookie implements MultipleHeaderInterface
      * Normalize a host for comparison: lowercase, strip surrounding
      * whitespace, brackets around IPv6 literals, an optional port and a
      * trailing root dot.
-     *
-     * @param string|null $host
      */
-    private static function normalizeHost($host): ?string
+    private static function normalizeHost(?string $host): ?string
     {
         if (! is_string($host)) {
             return null;
@@ -948,5 +939,4 @@ class SetCookie implements MultipleHeaderInterface
     {
         return filter_var($host, FILTER_VALIDATE_IP) !== false;
     }
-
 }
