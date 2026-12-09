@@ -9,6 +9,7 @@ use Laminas\Uri\UriFactory;
 use function array_key_exists;
 use function array_pop;
 use function count;
+use function filter_var;
 use function gettype;
 use function gmdate;
 use function is_int;
@@ -17,18 +18,22 @@ use function is_scalar;
 use function is_string;
 use function max;
 use function preg_match;
-use function preg_quote;
 use function preg_split;
+use function rtrim;
 use function sprintf;
 use function str_replace;
+use function strlen;
 use function strpos;
-use function strrpos;
 use function strtolower;
 use function strtotime;
+use function substr;
+use function substr_count;
 use function time;
+use function trim;
 use function urldecode;
 use function urlencode;
 
+use const FILTER_VALIDATE_IP;
 use const PHP_INT_MAX;
 use const PHP_INT_SIZE;
 
@@ -115,6 +120,14 @@ class SetCookie implements MultipleHeaderInterface
      * @var string|null
      */
     protected $domain;
+
+    /**
+     * Host that issued this cookie.
+     *
+     * Kept separate from the Domain attribute: a host-only cookie has no
+     * Domain but still needs to remember which host set it.
+     */
+    protected ?string $issuingHost = null;
 
     /**
      * Cookie path
@@ -524,6 +537,74 @@ class SetCookie implements MultipleHeaderInterface
     }
 
     /**
+     * Return the canonical host this cookie was bound to, if any.
+     */
+    public function getIssuingHost(): ?string
+    {
+        return $this->issuingHost;
+    }
+
+    /**
+     * Whether this cookie is host-only (no usable explicit Domain attribute).
+     */
+    public function isHostOnly(): bool
+    {
+        return self::normalizeCookieDomain($this->getDomain()) === null;
+    }
+
+    /**
+     * Bind the cookie to the host that issued it.
+     *
+     * When the cookie carries an explicit Domain it must domain-match the
+     * issuing host; a mismatch (or an attempt to scope a cookie from an IP
+     * literal to a Domain) causes the cookie to be rejected.
+     */
+    public function bindToHost(?string $host): bool
+    {
+        $canonicalHost = self::normalizeHost($host);
+        if ($canonicalHost === null) {
+            return false;
+        }
+
+        if (! $this->isHostOnly()) {
+            $cookieDomain = self::normalizeCookieDomain($this->getDomain());
+            if (
+                self::isIpAddress($canonicalHost)
+                || ! self::matchCookieDomain($cookieDomain, $canonicalHost)
+            ) {
+                return false;
+            }
+        }
+
+        $this->issuingHost = $canonicalHost;
+
+        return true;
+    }
+
+    /**
+     * Whether the cookie may be sent to the supplied host.
+     */
+    public function isValidForHost(?string $host): bool
+    {
+        $canonicalHost = self::normalizeHost($host);
+        if ($canonicalHost === null) {
+            return false;
+        }
+
+        if (! $this->isHostOnly()) {
+            return self::matchCookieDomain($this->getDomain(), $canonicalHost);
+        }
+
+        if ($this->issuingHost !== null) {
+            return $canonicalHost === $this->issuingHost;
+        }
+
+        // A cookie that was never bound (constructed manually) keeps the
+        // historical behaviour and remains valid for every host.
+        return true;
+    }
+
+    /**
      * @param  string|null $path
      * @return $this
      */
@@ -667,17 +748,18 @@ class SetCookie implements MultipleHeaderInterface
     }
 
     /**
-     * @param  string $requestDomain
-     * @param  string $path
+     * @param  string|null $requestDomain
+     * @param  string|null $path
      * @param  bool   $isSecure
      * @return bool
      */
     public function isValidForRequest($requestDomain, $path, $isSecure = false)
     {
-        if ($this->getDomain() && (strrpos($requestDomain, $this->getDomain()) === false)) {
+        if (! $this->isValidForHost($requestDomain)) {
             return false;
         }
 
+        $path = $path ?? '';
         if ($this->getPath() && (strpos($path, $this->getPath()) !== 0)) {
             return false;
         }
@@ -721,7 +803,7 @@ class SetCookie implements MultipleHeaderInterface
         }
 
         // Check if the domain matches
-        if (! self::matchCookieDomain($this->getDomain(), $uri->getHost())) {
+        if (! $this->isValidForHost($uri->getHost())) {
             return false;
         }
 
@@ -737,19 +819,30 @@ class SetCookie implements MultipleHeaderInterface
     /**
      * Check if a cookie's domain matches a host name.
      *
-     * Used by Laminas\Http\Cookies for cookie matching
+     * Used by Laminas\Http\Cookies for cookie matching. Non-string or null
+     * inputs never match.
      *
-     * @param  string $cookieDomain
-     * @param  string $host
+     * @param  mixed $cookieDomain
+     * @param  mixed $host
      * @return bool
      */
     public static function matchCookieDomain($cookieDomain, $host)
     {
-        $cookieDomain = strtolower($cookieDomain);
-        $host         = strtolower($host);
-        // Check for either exact match or suffix match
-        return $cookieDomain === $host
-            || preg_match('/' . preg_quote($cookieDomain) . '$/', $host);
+        $cookieDomain = self::normalizeCookieDomain($cookieDomain);
+        $host         = self::normalizeHost($host);
+
+        if ($cookieDomain === null || $host === null) {
+            return false;
+        }
+
+        // IP literals have no domain hierarchy: only an exact match is valid.
+        if (self::isIpAddress($host)) {
+            return $host === $cookieDomain;
+        }
+
+        // Check for either an exact match or a dot-delimited suffix match.
+        return $host === $cookieDomain
+            || substr($host, -(strlen($cookieDomain) + 1)) === '.' . $cookieDomain;
     }
 
     /**
@@ -791,5 +884,59 @@ class SetCookie implements MultipleHeaderInterface
             $headerLine .= "\n" . $header->toString();
         }
         return $headerLine;
+    }
+
+    /**
+     * Normalize an explicit cookie Domain for comparison.
+     *
+     * The raw Domain value is never modified; this only produces a canonical
+     * form for matching.
+     */
+    private static function normalizeCookieDomain(?string $domain): ?string
+    {
+        if (! is_string($domain)) {
+            return null;
+        }
+
+        $domain = trim(strtolower($domain));
+        $domain = trim($domain, '.');
+
+        return $domain === '' ? null : $domain;
+    }
+
+    /**
+     * Normalize a host for comparison: lowercase, strip surrounding
+     * whitespace, brackets around IPv6 literals, an optional port and a
+     * trailing root dot.
+     */
+    private static function normalizeHost(?string $host): ?string
+    {
+        if (! is_string($host)) {
+            return null;
+        }
+
+        $host = strtolower(trim($host));
+        if ($host === '') {
+            return null;
+        }
+
+        if ($host[0] === '[') {
+            $end  = strpos($host, ']');
+            $host = $end === false ? substr($host, 1) : substr($host, 1, $end - 1);
+        } elseif (substr_count($host, ':') === 1) {
+            $host = substr($host, 0, strpos($host, ':'));
+        }
+
+        $host = rtrim($host, '.');
+
+        return $host === '' ? null : $host;
+    }
+
+    /**
+     * Whether the supplied host is an IP literal.
+     */
+    private static function isIpAddress(string $host): bool
+    {
+        return filter_var($host, FILTER_VALIDATE_IP) !== false;
     }
 }
