@@ -40,11 +40,10 @@ use function is_string;
 use function md5;
 use function microtime;
 use function mime_content_type;
-use function preg_match;
-use function preg_quote;
 use function rewind;
 use function rtrim;
 use function sprintf;
+use function str_ends_with;
 use function str_replace;
 use function stream_get_meta_data;
 use function stripos;
@@ -335,15 +334,16 @@ class Client implements DispatchableInterface
     public function setUri($uri)
     {
         if (! empty($uri)) {
-            // remember host of last request
-            $lastHost = $this->getRequest()->getUri()->getHost();
+            // Remember the origin of the last request before the URI object is replaced
+            $lastUri  = $this->getRequest()->getUri();
+            $lastHost = $lastUri->getHost();
+
             $this->getRequest()->setUri($uri);
 
-            // if host changed, the HTTP authentication should be cleared for security
-            // reasons, see #4215 for a discussion - currently authentication is also
-            // cleared for peer subdomains due to technical limits
-            $nextHost = $this->getRequest()->getUri()->getHost();
-            if (! empty($lastHost) && ! preg_match('/' . preg_quote($lastHost, '/') . '$/i', $nextHost)) {
+            // If host, scheme, or port changed, the HTTP authentication should be
+            // cleared for security reasons, see #4215 for a discussion - currently
+            // authentication is also cleared for peer subdomains due to technical limits
+            if (! empty($lastHost) && ! $this->isSameAuthScope($lastUri, $this->getUri())) {
                 $this->clearAuth();
             }
 
@@ -1558,5 +1558,37 @@ class Client implements DispatchableInterface
                     $type
                 ));
         }
+    }
+
+    /**
+     * Whether HTTP authentication may be carried over to the new request URI.
+     *
+     * Credentials are scoped to the origin: host, scheme, and effective port.
+     * A dot-delimited subdomain is still the same scope (see #4215); trailing
+     * dots are deliberately not canonicalised for authentication.
+     *
+     * @param Http $lastUri URI of the previous request
+     * @param Http $nextUri URI of the next request
+     */
+    private function isSameAuthScope(Http $lastUri, Http $nextUri): bool
+    {
+        $lastHost = $lastUri->getHost();
+        $nextHost = $nextUri->getHost();
+
+        if ($lastHost === null || $lastHost === '' || $nextHost === null || $nextHost === '') {
+            return false;
+        }
+
+        // Uri::setHost() lowercases hosts; strtolower used here as extra defense.
+        $lastHost = strtolower($lastHost);
+        $nextHost = strtolower($nextHost);
+
+        $sameHost = $nextHost === $lastHost || str_ends_with($nextHost, '.' . $lastHost);
+
+        // Http::getPort() already resolves the scheme default (80/443) when unset,
+        // so these are effective ports, independent of explicit/implicit notation.
+        return $sameHost
+            && $lastUri->getScheme() === $nextUri->getScheme()
+            && $lastUri->getPort() === $nextUri->getPort();
     }
 }
