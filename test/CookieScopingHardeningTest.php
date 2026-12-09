@@ -8,6 +8,7 @@ use Laminas\Http\Client;
 use Laminas\Http\Client\Adapter\Test;
 use Laminas\Http\Cookies;
 use Laminas\Http\Header\SetCookie;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
@@ -18,9 +19,8 @@ use function reset;
  *
  * These complement CookieScopingTest by covering canonicalisation
  * (leading dots, case, ports, IP literals) and both cookie engines.
- *
- * @group cookie-scoping
  */
+#[Group('cookie-scoping')]
 class CookieScopingHardeningTest extends TestCase
 {
     private const COOKIE_HEADER = 'Cookie: sid=DUMMY-COOKIE';

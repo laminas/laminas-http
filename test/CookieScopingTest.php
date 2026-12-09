@@ -8,6 +8,7 @@ use Laminas\Http\Client;
 use Laminas\Http\Client\Adapter\Test;
 use Laminas\Http\Cookies;
 use Laminas\Http\Header\SetCookie;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -15,9 +16,8 @@ use PHPUnit\Framework\TestCase;
  *
  * The client follows a synthetic 302 using the Test adapter, so no network or
  * DNS is involved. All expectations describe secure behaviour.
- *
- * @group cookie-scoping
  */
+#[Group('cookie-scoping')]
 class CookieScopingTest extends TestCase
 {
     private const ISSUING_URI   = 'https://example.test/start';
