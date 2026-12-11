@@ -136,10 +136,10 @@ Method signature                                     | Description
 `static fromTimeString(string $time) : AbstractDate` | Create date-based header from `strtotime()`-compatible string.
 `static setDateFormat(int $format) : void`           | Set date output format; should be an index from the implementation's `$dateFormat` static property.
 `static getDateFormat() : string`                    | Return current date output format.
-`setDate(string\|DateTime $date) : self`              | Set the date for this header; this can be a string or an instance of `DateTime`.  Throws `InvalidArgumentException` if the date is neither a valid string nor an instance of `DateTime`.
+`setDate(string\|DateTime $date) : self`             | Set the date for this header; this can be a string or an instance of `DateTime`.  Throws `InvalidArgumentException` if the date is neither a valid string nor an instance of `DateTime`.
 `getDate() : string`                                 | Return string representation of the date for this header.
-`compareTo(string\|DateTime $date) : int`             | Compare provided date to date for this header. Returns `< 0` if date in header is less than `$date`; `> 0` if it's greater, and `= 0` if they are equal. See [strcmp](http://www.php.net/manual/en/function.strcmp.php).
-`date() \| DateTime`                                  | Return date for this header as an instance of `DateTime`.
+`compareTo(string\|DateTime $date) : int`            | Compare provided date to date for this header. Returns `< 0` if date in header is less than `$date`; `> 0` if it's greater, and `= 0` if they are equal. See [strcmp](http://www.php.net/manual/en/function.strcmp.php).
+`date() \| DateTime`                                 | Return date for this header as an instance of `DateTime`.
 
 ## AbstractLocation Methods
 
@@ -153,11 +153,11 @@ namespaces:
 - `Uri`: `Laminas\Uri\UriInterface`
 - `InvalidArgumentException`: `Laminas\Http\Header\Exception\InvalidArgumentException`
 
-Method signature                 | Description
--------------------------------- | -----------
+Method signature                  | Description
+--------------------------------- | -----------
 `setUri(string\|Uri $uri) : self` | Set the URI for this header; throws `InvalidArgumentException` for invalid `$uri` arguments.
-`getUri() : string`              | Return the URI for this header.
-`uri() : Uri`                    | Return the `Uri` instance for this header.
+`getUri() : string`               | Return the URI for this header.
+`uri() : Uri`                     | Return the `Uri` instance for this header.
 
 ## List of HTTP Header Types
 
@@ -170,37 +170,37 @@ namespace, as well as any specific methods they contain. Each class implements
 
 Extends [AbstractAccept](#abstractaccept-methods).
 
-Method signature                                             | Description
------------------------------------------------------------- | -----------
+Method signature                                              | Description
+------------------------------------------------------------- | -----------
 `addMediaType(string $type, int\|float $priority = 1) : self` | Add a media type, with the given priority.
-`hasMediaType(string $type): bool`                           | Does the header have the requested media type?
+`hasMediaType(string $type): bool`                            | Does the header have the requested media type?
 
 ### AcceptCharset
 
 Extends [AbstractAccept](#abstractaccept-methods).
 
-Method signature                                           | Description
----------------------------------------------------------- | -----------
+Method signature                                            | Description
+----------------------------------------------------------- | -----------
 `addCharset(string $type, int\|float $priority = 1) : self` | Add a charset, with the given priority.
-`hasCharset(string $type) : bool`                          | Does the header have the requested charset?
+`hasCharset(string $type) : bool`                           | Does the header have the requested charset?
 
 ### AcceptEncoding
 
 Extends [AbstractAccept](#abstractaccept-methods).
 
-Method signature                                            | Description
------------------------------------------------------------ | -----------
+Method signature                                             | Description
+------------------------------------------------------------ | -----------
 `addEncoding(string $type, int\|float $priority = 1) : self` | Add an encoding, with the given priority.
-`hasEncoding(string $type) : bool`                          | Does the header have the requested encoding?
+`hasEncoding(string $type) : bool`                           | Does the header have the requested encoding?
 
 ### AcceptLanguage
 
 Extends [AbstractAccept](#abstractaccept-methods).
 
-Method signature                                           | Description
----------------------------------------------------------- | -----------
+Method signature                                            | Description
+----------------------------------------------------------- | -----------
 `addLanguage(string $type, int\|float $priority = 1): self` | Add a language, with the given priority.
-`hasLanguage(string $type) : bool`                         | Does the header have the requested language?
+`hasLanguage(string $type) : bool`                          | Does the header have the requested language?
 
 ### AcceptRanges
 
@@ -218,14 +218,14 @@ Method signature                       | Description
 
 ### Allow
 
-Method signature                                     | Description
----------------------------------------------------- | -----------
-`getAllMethods() : string[]`                         | Get list of all defined methods.
-`getAllowedMethods() : string[]`                     | Get list of allowed methods.
+Method signature                                      | Description
+----------------------------------------------------- | -----------
+`getAllMethods() : string[]`                          | Get list of all defined methods.
+`getAllowedMethods() : string[]`                      | Get list of allowed methods.
 `allowMethods(array\|string $allowedMethods) : self`  | Allow methods or list of methods.
 `disallowMethods(array\|string $allowedMethods) self` | Disallow methods or list of methods.
 `denyMethods(array\|string $allowedMethods) : self`   | Convenience alias for `disallowMethods()`.
-`isAllowedMethod(string $method) : bool`             | Check whether method is allowed.
+`isAllowedMethod(string $method) : bool`              | Check whether method is allowed.
 
 ### AuthenticationInfo
 
@@ -237,13 +237,13 @@ No additional methods.
 
 ### CacheControl
 
-Method signature                                              | Description
-------------------------------------------------------------- | -----------
-`isEmpty(): bool`                                             | Checks if the internal directives array is empty.
+Method signature                                               | Description
+-------------------------------------------------------------- | -----------
+`isEmpty(): bool`                                              | Checks if the internal directives array is empty.
 `addDirective(string $key, string\|bool $value = true) : self` | Add a directive. For directives like `max-age=60`, call as `addDirective('max-age', 60)`. For directives like `private`, use the default `$value` (`true`).
-`hasDirective(string $key) : bool`                            | Check the internal directives array for a directive.
+`hasDirective(string $key) : bool`                             | Check the internal directives array for a directive.
 `getDirective(string $key) : null\|string`                     | Fetch the value of a directive from the internal directive array.
-`removeDirective(string $key) : self`                         | Remove a directive.
+`removeDirective(string $key) : self`                          | Remove a directive.
 
 ### Connection
 
@@ -442,15 +442,15 @@ Method signature                                                      | Descript
 `getValue() : string`                                                 | Retrieve the cookie value.
 `setValue(string $value) : self`                                      | Set the cookie value.
 `getExpires() : int`                                                  | Retrieve the expiration date for the cookie.
-`setExpires(int\|string $expires) : self`                              | Set the cookie expiration timestamp; null indicates a session cookie.
+`setExpires(int\|string $expires) : self`                             | Set the cookie expiration timestamp; null indicates a session cookie.
 `getPath() : string`                                                  | Retrieve the URI path the cookie is bound to.
 `setPath(string $path) : self`                                        | Set the URI path the cookie is bound to.
 `getDomain() : string`                                                | Retrieve the domain the cookie is bound to.
 `setDomain(string $domain) : self`                                    | Set the domain the cookie is bound to.
 `getMaxAge() : int`                                                   | Retrieve the maximum age for the cookie.
-`setMaxAge(int\|string $maxAge) : self`                                | Set the maximum age for the cookie.
+`setMaxAge(int\|string $maxAge) : self`                               | Set the maximum age for the cookie.
 `getVersion() : int`                                                  | Retrieve the cookie version.
-`setVersion(int\|string $version) : self`                              | Set the cookie version.
+`setVersion(int\|string $version) : self`                             | Set the cookie version.
 `isSecure(): bool`                                                    | Whether the cookies contains the Secure flag.
 `setSecure(bool $secure) : self`                                      | Set whether the cookies contain the Secure flag.
 `isHttponly() : bool`                                                 | Whether the cookies can be accessed via the HTTP protocol only.
