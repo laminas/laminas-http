@@ -24,8 +24,8 @@ final class CurlTest extends TestCase
      */
     public static function floatHttpVersions(): iterable
     {
-        yield 'HTTP 1.0' => ['1.0', 1.0];
-        yield 'HTTP 1.1' => ['1.1', 1.1];
+        yield 'HTTP 1.0' => ["GET / HTTP/1.0\r\n", 1.0];
+        yield 'HTTP 1.1' => ["GET / HTTP/1.1\r\n", 1.1];
     }
 
     /**
@@ -33,29 +33,30 @@ final class CurlTest extends TestCase
      */
     public static function httpVersions(): iterable
     {
-        yield 'HTTP 1.0' => ['1.0', '1.0'];
-        yield 'HTTP 1.1' => ['1.1', '1.1'];
+        yield 'HTTP 1.0' => ["GET / HTTP/1.0\r\n", '1.0'];
+        yield 'HTTP 1.1' => ["GET / HTTP/1.1\r\n", '1.1'];
     }
 
     /**
      * NOTE: This test is only needed for BC compatibility. The {@see \Laminas\Http\Client\Adapter\AdapterInterface}
      *       has a default for "string" but "float" was used in {@see Curl::write()} due to the lack of strict types.
+     *
+     * Curl::write() returns the outgoing request captured by cURL, not the input version.
+     * CURLINFO_HTTP_VERSION describes the response, which may use a different HTTP version.
      */
     #[DataProvider('floatHttpVersions')]
-    public function testWriteCanHandleFloatHttpVersion(string $expectedHttpVersion, float $version): void
+    public function testWriteCanHandleFloatHttpVersion(string $expectedRequestLine, float $version): void
     {
         $this->adapter->connect('example.org');
         $request = $this->adapter->write('GET', new Uri('http://example.org:80/'), $version);
-        // Check the outgoing version: servers may respond with a different HTTP version.
-        self::assertStringStartsWith('GET / HTTP/' . $expectedHttpVersion . "\r\n", $request);
+        self::assertStringStartsWith($expectedRequestLine, $request);
     }
 
     #[DataProvider('httpVersions')]
-    public function testWriteCanHandleStringHttpVersion(string $expectedHttpVersion, string $version): void
+    public function testWriteCanHandleStringHttpVersion(string $expectedRequestLine, string $version): void
     {
         $this->adapter->connect('example.org');
         $request = $this->adapter->write('GET', new Uri('http://example.org:80/'), $version);
-        // Check the outgoing version: servers may respond with a different HTTP version.
-        self::assertStringStartsWith('GET / HTTP/' . $expectedHttpVersion . "\r\n", $request);
+        self::assertStringStartsWith($expectedRequestLine, $request);
     }
 }
