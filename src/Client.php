@@ -40,11 +40,10 @@ use function is_string;
 use function md5;
 use function microtime;
 use function mime_content_type;
-use function preg_match;
-use function preg_quote;
 use function rewind;
 use function rtrim;
 use function sprintf;
+use function str_ends_with;
 use function str_replace;
 use function stream_get_meta_data;
 use function stripos;
@@ -335,15 +334,16 @@ class Client implements DispatchableInterface
     public function setUri($uri)
     {
         if (! empty($uri)) {
-            // remember host of last request
-            $lastHost = $this->getRequest()->getUri()->getHost();
+            // Remember the origin of the last request before the URI object is replaced
+            $lastUri  = $this->getRequest()->getUri();
+            $lastHost = $lastUri->getHost();
+
             $this->getRequest()->setUri($uri);
 
-            // if host changed, the HTTP authentication should be cleared for security
-            // reasons, see #4215 for a discussion - currently authentication is also
-            // cleared for peer subdomains due to technical limits
-            $nextHost = $this->getRequest()->getUri()->getHost();
-            if (! empty($lastHost) && ! preg_match('/' . preg_quote($lastHost, '/') . '$/i', $nextHost)) {
+            // If host, scheme, or port changed, the HTTP authentication should be
+            // cleared for security reasons, see #4215 for a discussion - currently
+            // authentication is also cleared for peer subdomains due to technical limits
+            if (! empty($lastHost) && ! $this->isSameAuthScope($lastUri, $this->getUri())) {
                 $this->clearAuth();
             }
 
@@ -553,7 +553,7 @@ class Client implements DispatchableInterface
     }
 
     /**
-     * Get the cookie Id (name+domain+path)
+     * Get the cookie Id (name+domain+path, plus the issuing host when bound)
      *
      * @param  SetCookie|Header\Cookie $cookie
      * @return string|bool
@@ -561,23 +561,45 @@ class Client implements DispatchableInterface
     protected function getCookieId($cookie)
     {
         if ($cookie instanceof Header\SetCookie || $cookie instanceof Header\Cookie) {
-            return $cookie->getName() . $cookie->getDomain() . $cookie->getPath();
+            $id = $cookie->getName() . $cookie->getDomain() . $cookie->getPath();
+            if ($cookie instanceof Header\SetCookie && $cookie->getIssuingHost() !== null) {
+                $id .= '@' . $cookie->getIssuingHost();
+            }
+            return $id;
         }
         return false;
+    }
+
+    /**
+     * Store a cookie, binding it to the host that issued it when supplied.
+     *
+     * A cookie whose explicit Domain does not domain-match the issuing host is
+     * silently discarded.
+     */
+    private function storeCookie(SetCookie $cookie, ?string $issuingHost): void
+    {
+        if ($issuingHost !== null && $cookie->getIssuingHost() === null) {
+            if (! $cookie->bindToHost($issuingHost)) {
+                return;
+            }
+        }
+
+        $this->cookies[$this->getCookieId($cookie)] = $cookie;
     }
 
     /**
      * Add a cookie
      *
      * @param array|ArrayIterator|SetCookie|string $cookie
-     * @param string  $value
-     * @param string  $expire
-     * @param string  $path
-     * @param string  $domain
-     * @param  bool $secure
-     * @param  bool $httponly
-     * @param string  $maxAge
-     * @param string  $version
+     * @param null|string  $value
+     * @param null|string  $expire
+     * @param null|string  $path
+     * @param null|string  $domain
+     * @param bool $secure
+     * @param bool $httponly
+     * @param null|string  $maxAge
+     * @param null|string  $version
+     * @param null|string $issuingHost Host that issued the cookie, if known
      * @throws Exception\InvalidArgumentException
      * @return $this
      */
@@ -590,18 +612,19 @@ class Client implements DispatchableInterface
         $secure = false,
         $httponly = true,
         $maxAge = null,
-        $version = null
+        $version = null,
+        $issuingHost = null,
     ) {
         if (is_array($cookie) || $cookie instanceof ArrayIterator) {
             foreach ($cookie as $setCookie) {
                 if ($setCookie instanceof Header\SetCookie) {
-                    $this->cookies[$this->getCookieId($setCookie)] = $setCookie;
+                    $this->storeCookie($setCookie, $issuingHost);
                 } else {
                     throw new Exception\InvalidArgumentException('The cookie parameter is not a valid Set-Cookie type');
                 }
             }
         } elseif (is_string($cookie) && $value !== null) {
-            $setCookie                                     = new SetCookie(
+            $setCookie = new SetCookie(
                 $cookie,
                 $value,
                 $expire,
@@ -612,13 +635,27 @@ class Client implements DispatchableInterface
                 $maxAge,
                 $version
             );
-            $this->cookies[$this->getCookieId($setCookie)] = $setCookie;
+            $this->storeCookie($setCookie, $issuingHost);
         } elseif ($cookie instanceof Header\SetCookie) {
-            $this->cookies[$this->getCookieId($cookie)] = $cookie;
+            $this->storeCookie($cookie, $issuingHost);
         } else {
             throw new Exception\InvalidArgumentException('Invalid parameter type passed as Cookie');
         }
         return $this;
+    }
+
+    /**
+     * Add cookies received in a response, bound to the host that issued them.
+     *
+     * @param array|ArrayIterator|SetCookie|string $cookies
+     * @param string|null $issuingHost Host that issued the response, when known
+     */
+    protected function addCookiesFromResponse($cookies, ?string $issuingHost): void
+    {
+        $this->addCookie(
+            cookie: $cookies,
+            issuingHost: $issuingHost,
+        );
     }
 
     /**
@@ -1003,7 +1040,7 @@ class Client implements DispatchableInterface
             // Get the cookies from response (if any)
             $setCookies = $response->getCookie();
             if (! empty($setCookies)) {
-                $this->addCookie($setCookies);
+                $this->addCookiesFromResponse($setCookies, $uri->getHost());
             }
 
             // If we got redirected, look for the Location header
@@ -1519,5 +1556,37 @@ class Client implements DispatchableInterface
                     $type
                 ));
         }
+    }
+
+    /**
+     * Whether HTTP authentication may be carried over to the new request URI.
+     *
+     * Credentials are scoped to the origin: host, scheme, and effective port.
+     * A dot-delimited subdomain is still the same scope (see #4215); trailing
+     * dots are deliberately not canonicalised for authentication.
+     *
+     * @param Http $lastUri URI of the previous request
+     * @param Http $nextUri URI of the next request
+     */
+    private function isSameAuthScope(Http $lastUri, Http $nextUri): bool
+    {
+        $lastHost = $lastUri->getHost();
+        $nextHost = $nextUri->getHost();
+
+        if ($lastHost === null || $lastHost === '' || $nextHost === null || $nextHost === '') {
+            return false;
+        }
+
+        // Uri::setHost() lowercases hosts; strtolower used here as extra defense.
+        $lastHost = strtolower($lastHost);
+        $nextHost = strtolower($nextHost);
+
+        $sameHost = $nextHost === $lastHost || str_ends_with($nextHost, '.' . $lastHost);
+
+        // Http::getPort() already resolves the scheme default (80/443) when unset,
+        // so these are effective ports, independent of explicit/implicit notation.
+        return $sameHost
+            && $lastUri->getScheme() === $nextUri->getScheme()
+            && $lastUri->getPort() === $nextUri->getPort();
     }
 }
