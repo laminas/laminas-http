@@ -107,8 +107,9 @@ class Cookies extends Headers
             }
         }
 
-        $domain = $cookie->getDomain();
-        $path   = $cookie->getPath();
+        // Host-only cookies have a null domain; PHP 8.5 deprecates null array offsets
+        $domain = (string) $cookie->getDomain();
+        $path   = (string) $cookie->getPath();
         if (! isset($this->cookies[$domain])) {
             $this->cookies[$domain] = [];
         }
