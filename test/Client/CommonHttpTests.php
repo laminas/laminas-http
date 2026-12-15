@@ -538,8 +538,15 @@ abstract class CommonHttpTests extends TestCase
         $this->assertStringNotContainsString('Camelot', $res->getBody());
 
         // Check that we have received and persisted expected cookies
-        $cookies = $this->client->getCookies();
-        $this->assertIsArray($cookies, 'Client is not sending cookies on redirect');
+        $clientCookies = $this->client->getCookies();
+        $this->assertIsArray($clientCookies, 'Client is not sending cookies on redirect');
+
+        // Cookie IDs may include the issuing host, so index by cookie name
+        $cookies = [];
+        foreach ($clientCookies as $cookie) {
+            $cookies[$cookie->getName()] = $cookie;
+        }
+
         $this->assertArrayHasKey('laminastestSessionCookie', $cookies, 'Client is not sending cookies on redirect');
         $this->assertArrayHasKey('laminastestLongLivedCookie', $cookies, 'Client is not sending cookies on redirect');
         $this->assertEquals('positive', $cookies['laminastestSessionCookie']->getValue());
