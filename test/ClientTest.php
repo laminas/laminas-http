@@ -126,6 +126,12 @@ class ClientTest extends TestCase
         $client->addCookie('test', 0);
         $client->addCookie('test2', '0');
         $client->addCookie('test3', false);
+
+        $cookies = $client->getCookies();
+        $this->assertCount(3, $cookies);
+        $this->assertSame(0, $cookies['test']->getValue());
+        $this->assertSame('0', $cookies['test2']->getValue());
+        $this->assertFalse($cookies['test3']->getValue());
     }
 
     public function testIfNullValueCookiesThrowsException(): void

@@ -71,35 +71,35 @@ fully qualified class names and/or namespaces:
 - `Headers`: `Laminas\Http\Headers`
 - `Response`: `Laminas\Http\Response`
 
-Method signature                                                       | Description
----------------------------------------------------------------------- | -----------
-`static fromString(string $string) : Response`                         | Populate object from string.
-`renderStatusLine() : string`                                          | Render the status line header
-`setHeaders(Headers $headers) : self`                                  | Provide an alternate Parameter Container implementation for headers in this object. (This is NOT the primary API for value setting; for that, see `getHeaders()`.)
-`getHeaders() : Headers`                                               | Return the container responsible for storing HTTP headers. This container exposes the primary API for manipulating headers set in the HTTP response. See the section on [Headers](headers.md) for more information.
-`setVersion(string $version) : self`                                   | Set the HTTP version for this object, one of 1.0, 1.1 or 2 (`Response::VERSION_10`, `Response::VERSION_11`, `Response::VERSION_2`). HTTP/2 support was added in laminas-http 2.10.0.
-`getVersion() : string`                                                | Return the HTTP version for this response.
-`setStatusCode(int $code) : self`                                      | Set HTTP status code.
-`getStatusCode() : int`                                                | Retrieve HTTP status code.
-`setReasonPhrase(string $reasonPhrase) : self`                         | Set custom HTTP status message.
-`getReasonPhrase() : string`                                           | Get HTTP status message.
-`isClientError() : bool`                                               | Does the status code indicate a client error?
-`isForbidden() : bool`                                                 | Is the request forbidden due to ACLs?
-`isInformational() : bool`                                             | Is the current status "informational"?
-`isNotFound() : bool`                                                  | Does the status code indicate the resource is not found?
-`isOk() : bool`                                                        | Do we have a normal, OK response?
-`isServerError() : bool`                                               | Does the status code reflect a server error?
-`isRedirect() : bool`                                                  | Do we have a redirect?
-`isSuccess() : bool`                                                   | Was the response successful?
-`decodeChunkedBody(string $body) : string`                             | Decode a "chunked" transfer-encoded body and return the decoded text.
-`decodeGzip(string $body) : string`                                    | Decode a gzip encoded message (when `Content-Encoding` indicates gzip). Currently requires PHP with zlib support.
-`decodeDeflate(string $body) : string`                                 | Decode a zlib deflated message (when `Content-Encoding` indicates deflate). Currently requires PHP with zlib support.
+Method signature                                                          | Description
+------------------------------------------------------------------------- | -----------
+`static fromString(string $string) : Response`                            | Populate object from string.
+`renderStatusLine() : string`                                             | Render the status line header
+`setHeaders(Headers $headers) : self`                                     | Provide an alternate Parameter Container implementation for headers in this object. (This is NOT the primary API for value setting; for that, see `getHeaders()`.)
+`getHeaders() : Headers`                                                  | Return the container responsible for storing HTTP headers. This container exposes the primary API for manipulating headers set in the HTTP response. See the section on [Headers](headers.md) for more information.
+`setVersion(string $version) : self`                                      | Set the HTTP version for this object, one of 1.0, 1.1 or 2 (`Response::VERSION_10`, `Response::VERSION_11`, `Response::VERSION_2`). HTTP/2 support was added in laminas-http 2.10.0.
+`getVersion() : string`                                                   | Return the HTTP version for this response.
+`setStatusCode(int $code) : self`                                         | Set HTTP status code.
+`getStatusCode() : int`                                                   | Retrieve HTTP status code.
+`setReasonPhrase(string $reasonPhrase) : self`                            | Set custom HTTP status message.
+`getReasonPhrase() : string`                                              | Get HTTP status message.
+`isClientError() : bool`                                                  | Does the status code indicate a client error?
+`isForbidden() : bool`                                                    | Is the request forbidden due to ACLs?
+`isInformational() : bool`                                                | Is the current status "informational"?
+`isNotFound() : bool`                                                     | Does the status code indicate the resource is not found?
+`isOk() : bool`                                                           | Do we have a normal, OK response?
+`isServerError() : bool`                                                  | Does the status code reflect a server error?
+`isRedirect() : bool`                                                     | Do we have a redirect?
+`isSuccess() : bool`                                                      | Was the response successful?
+`decodeChunkedBody(string $body) : string`                                | Decode a "chunked" transfer-encoded body and return the decoded text.
+`decodeGzip(string $body) : string`                                       | Decode a gzip encoded message (when `Content-Encoding` indicates gzip). Currently requires PHP with zlib support.
+`decodeDeflate(string $body) : string`                                    | Decode a zlib deflated message (when `Content-Encoding` indicates deflate). Currently requires PHP with zlib support.
 `setMetadata(string\|int\|array\|Traversable $spec, mixed $value) : self` | Non-destructive setting of message metadata; always adds to the metadata, never overwrites the entire metadata container.
 `getMetadata(null\|string\|int $key, null\|mixed $default) : mixed`       | Retrieve all metadata or a single metadatum as specified by key.
-`setContent(mixed $value) : self`                                      | Set message content.
-`getContent() : mixed`                                                 | Get raw message content.
-`getBody() : mixed`                                                    | Get decoded message content.
-`toString() : string`                                                  | Returns string representation of response.
+`setContent(mixed $value) : self`                                         | Set message content.
+`getContent() : mixed`                                                    | Get raw message content.
+`getBody() : mixed`                                                       | Get decoded message content.
+`toString() : string`                                                     | Returns string representation of response.
 
 ## Examples
 
