@@ -277,6 +277,21 @@ abstract class CommonHttpTests extends TestCase
         $this->assertEquals(serialize($params), $res->getBody(), 'OPTIONS data integrity test failed');
     }
 
+    #[DataProvider('parameterArrayProvider')]
+    public function testQueryData(array $params): void
+    {
+        $client = $this->client;
+        $client->setUri($this->baseuri . 'testQueryData.php');
+
+        $client->setRawBody(serialize($params));
+
+        $client->setMethod('QUERY');
+        $this->assertEquals($client::ENC_URLENCODED, $this->client->getEncType());
+        $this->assertTrue($client->getRequest()->isQuery());
+        $res = $this->client->send();
+        $this->assertEquals(serialize($params), $res->getBody(), 'QUERY data integrity test failed');
+    }
+
     /**
      * Test we can properly send POST parameters with
      * multipart/form-data content type

@@ -99,6 +99,7 @@ Method signature                                                            | De
 `isTrace() : bool`                                                          | Is this a TRACE method request?
 `isConnect() : bool`                                                        | Is this a CONNECT method request?
 `isPatch() : bool`                                                          | Is this a PATCH method request?
+`isQuery() : bool`                                                          | Is this a QUERY method request?
 `isXmlHttpRequest() : bool`                                                 | Is this a Javascript XMLHttpRequest?
 `isFlashRequest() : bool`                                                   | Is this a Flash request?
 `renderRequestLine() : string`                                              | Return the formatted request line (first line) for this HTTP request.

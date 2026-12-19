@@ -45,6 +45,7 @@ class Request extends AbstractMessage implements RequestInterface
     public const METHOD_CONNECT  = 'CONNECT';
     public const METHOD_PATCH    = 'PATCH';
     public const METHOD_PROPFIND = 'PROPFIND';
+    public const METHOD_QUERY    = 'QUERY';
     /**#@-*/
 
     /** @var string */
@@ -96,6 +97,7 @@ class Request extends AbstractMessage implements RequestInterface
                     self::METHOD_TRACE,
                     self::METHOD_CONNECT,
                     self::METHOD_PATCH,
+                    self::METHOD_QUERY,
                 ]
             );
 
@@ -491,6 +493,16 @@ class Request extends AbstractMessage implements RequestInterface
     public function isPatch()
     {
         return $this->method === self::METHOD_PATCH;
+    }
+
+    /**
+     * Is this a QUERY method request?
+     *
+     * @return bool
+     */
+    public function isQuery()
+    {
+        return $this->method === self::METHOD_QUERY;
     }
 
     /**
